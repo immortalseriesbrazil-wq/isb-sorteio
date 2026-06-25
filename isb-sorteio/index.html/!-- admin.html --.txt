@@ -1,0 +1,757 @@
+<!-- admin.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISB | Painel Administrativo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Teko:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-page {
+            min-height: 100vh;
+            background: #0a0a0a;
+            display: flex;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .admin-sidebar {
+            width: 260px;
+            background: #0B0B0B;
+            border-right: 2px solid #6E0017;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            overflow-y: auto;
+        }
+        .admin-sidebar-logo {
+            text-align: center;
+            padding: 10px 20px 30px;
+            border-bottom: 1px solid #1a1a1a;
+            margin-bottom: 20px;
+        }
+        .admin-sidebar-logo img {
+            max-width: 120px;
+            height: auto;
+        }
+        .admin-sidebar-logo .logo-text-metallic {
+            font-family: 'Oswald', sans-serif;
+            font-weight: 900;
+            font-size: 1.3rem;
+            background: linear-gradient(180deg, #C8A46B 0%, #F2D78B 30%, #C8A46B 50%, #8B6914 70%, #C8A46B 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: block;
+        }
+        .admin-nav {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex: 1;
+        }
+        .admin-nav li {
+            padding: 0;
+        }
+        .admin-nav li a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 25px;
+            color: #aaa;
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+        .admin-nav li a:hover,
+        .admin-nav li a.active {
+            background: #111;
+            color: #C8A46B;
+            border-left-color: #D90429;
+        }
+        .admin-nav li a svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        .admin-main {
+            flex: 1;
+            margin-left: 260px;
+            padding: 30px 40px;
+            min-height: 100vh;
+        }
+        .admin-section {
+            display: none;
+            animation: fadeInUp 0.4s ease;
+        }
+        .admin-section.active {
+            display: block;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .admin-section h2 {
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: #C8A46B;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .admin-card {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .admin-card h3 {
+            font-family: 'Oswald', sans-serif;
+            color: #D90429;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .form-group label {
+            color: #aaa;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="file"],
+        .form-group input[type="url"],
+        .form-group select,
+        .form-group textarea {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #D90429;
+        }
+        .form-group input[type="color"] {
+            width: 60px;
+            height: 40px;
+            padding: 4px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .btn-admin {
+            background: #D90429;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .btn-admin:hover {
+            background: #b80322;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(217, 4, 41, 0.4);
+        }
+        .btn-admin.secondary {
+            background: #333;
+        }
+        .btn-admin.secondary:hover {
+            background: #444;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+        }
+        .btn-admin.gold {
+            background: #C8A46B;
+            color: #0B0B0B;
+        }
+        .btn-admin.gold:hover {
+            background: #d4b377;
+        }
+        .team-list {
+            list-style: none;
+            padding: 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .team-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #1a1a1a;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            color: #ddd;
+            font-weight: 500;
+        }
+        .team-list li .remove-team {
+            background: none;
+            border: none;
+            color: #D90429;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0 5px;
+        }
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .history-table th,
+        .history-table td {
+            padding: 10px 15px;
+            text-align: left;
+            border-bottom: 1px solid #222;
+            color: #ddd;
+        }
+        .history-table th {
+            color: #C8A46B;
+            font-weight: 600;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-badge.completo {
+            background: #1a3a1a;
+            color: #4caf50;
+        }
+        .status-badge.andamento {
+            background: #3a2a0a;
+            color: #ff9800;
+        }
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                width: 100%;
+                position: relative;
+                flex-direction: row;
+                overflow-x: auto;
+                padding: 10px;
+                border-right: none;
+                border-bottom: 2px solid #6E0017;
+                bottom: auto;
+            }
+            .admin-sidebar-logo {
+                display: none;
+            }
+            .admin-nav {
+                display: flex;
+                gap: 5px;
+            }
+            .admin-nav li a {
+                padding: 10px 12px;
+                font-size: 0.75rem;
+                white-space: nowrap;
+                border-left: none;
+                border-bottom: 3px solid transparent;
+                border-radius: 0;
+            }
+            .admin-nav li a.active {
+                border-left-color: transparent;
+                border-bottom-color: #D90429;
+            }
+            .admin-main {
+                margin-left: 0;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="admin-page">
+
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-logo">
+            <span class="logo-text-metallic">IMMORTAL</span>
+            <span style="color:#aaa;font-size:0.7rem;letter-spacing:3px;">SERIES BRAZIL</span>
+        </div>
+        <ul class="admin-nav">
+            <li><a data-section="visual" class="active" onclick="switchSection('visual')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Visual
+            </a></li>
+            <li><a data-section="cores" onclick="switchSection('cores')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Cores
+            </a></li>
+            <li><a data-section="estrutura" onclick="switchSection('estrutura')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Estrutura
+            </a></li>
+            <li><a data-section="equipes" onclick="switchSection('equipes')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Equipes
+            </a></li>
+            <li><a data-section="sorteio" onclick="switchSection('sorteio')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 6 13.5 10.5 18 10.5 14.5 13.5 15.8 18 12 15 8.2 18 9.5 13.5 6 10.5 10.5 10.5"/></svg> Sorteio
+            </a></li>
+            <li><a data-section="historico" onclick="switchSection('historico')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Histórico
+            </a></li>
+        </ul>
+        <div style="padding:20px 25px;">
+            <a href="index.html" class="btn-admin secondary" style="display:block;text-align:center;text-decoration:none;">← Voltar ao Sorteio</a>
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="admin-main">
+
+        <!-- Seção Visual -->
+        <section class="admin-section active" id="section-visual">
+            <h2>⚙️ Personalização Visual</h2>
+            <div class="admin-card">
+                <h3>Logo</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Upload da Logo (PNG/SVG)</label>
+                        <input type="file" id="logoUpload" accept="image/png,image/svg+xml,image/jpeg,image/webp">
+                    </div>
+                    <div class="form-group">
+                        <label>Pré-visualização</label>
+                        <img id="logoPreview" src="assets/logo.png" alt="Logo Preview" style="max-width:150px;max-height:60px;background:#1a1a1a;padding:10px;border-radius:8px;" onerror="this.style.display='none'">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveLogo()">Salvar Logo</button>
+            </div>
+            <div class="admin-card">
+                <h3>Fundo</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Imagem de Fundo</label>
+                        <input type="file" id="bgImageUpload" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>Vídeo de Fundo (MP4)</label>
+                        <input type="file" id="bgVideoUpload" accept="video/mp4">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>URL do Vídeo de Fundo</label>
+                        <input type="url" id="bgVideoUrl" placeholder="https://exemplo.com/video.mp4">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveBackground()">Salvar Fundo</button>
+                <button class="btn-admin secondary" onclick="clearBackground()">Remover Fundo Customizado</button>
+            </div>
+            <div class="admin-card">
+                <h3>Fontes</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fonte dos Títulos</label>
+                        <input type="text" id="fontTitles" value="'Oswald', sans-serif" placeholder="Ex: 'Oswald', sans-serif">
+                    </div>
+                    <div class="form-group">
+                        <label>Fonte do Conteúdo</label>
+                        <input type="text" id="fontContent" value="'Rajdhani', sans-serif" placeholder="Ex: 'Rajdhani', sans-serif">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tamanho da Fonte - Títulos (rem)</label>
+                        <input type="number" id="fontSizeTitles" value="1.8" step="0.1" min="0.8" max="5">
+                    </div>
+                    <div class="form-group">
+                        <label>Tamanho da Fonte - Conteúdo (rem)</label>
+                        <input type="number" id="fontSizeContent" value="1" step="0.1" min="0.6" max="3">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveFonts()">Salvar Fontes</button>
+            </div>
+        </section>
+
+        <!-- Seção Cores -->
+        <section class="admin-section" id="section-cores">
+            <h2>🎨 Paleta de Cores</h2>
+            <div class="admin-card">
+                <h3>Cores Principais</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cor Principal</label>
+                        <input type="color" id="corPrincipal" value="#D90429">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor Secundária</label>
+                        <input type="color" id="corSecundaria" value="#6E0017">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor de Fundo</label>
+                        <input type="color" id="corFundo" value="#0B0B0B">
+                    </div>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>Cores dos Elementos</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cor dos Grupos</label>
+                        <input type="color" id="corGrupos" value="#C8A46B">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor dos Botões</label>
+                        <input type="color" id="corBotoes" value="#D90429">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor da Roleta (primária)</label>
+                        <input type="color" id="corRoleta" value="#D90429">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cor dos Textos</label>
+                        <input type="color" id="corTextos" value="#FFFFFF">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor do Ouro/Destaque</label>
+                        <input type="color" id="corOuro" value="#C8A46B">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveColors()">Salvar Cores</button>
+                <button class="btn-admin secondary" onclick="resetColors()">Restaurar Padrão</button>
+            </div>
+        </section>
+
+        <!-- Seção Estrutura -->
+        <section class="admin-section" id="section-estrutura">
+            <h2>🏗️ Estrutura do Sorteio</h2>
+            <div class="admin-card">
+                <h3>Configuração dos Grupos</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Número de Grupos</label>
+                        <input type="number" id="numGrupos" value="4" min="1" max="26">
+                    </div>
+                    <div class="form-group">
+                        <label>Equipes por Grupo</label>
+                        <input type="number" id="equipesPorGrupo" value="4" min="1" max="20">
+                    </div>
+                    <div class="form-group">
+                        <label>Total de Participantes (calculado)</label>
+                        <input type="number" id="totalParticipantes" value="16" readonly style="background:#0a0a0a;color:#C8A46B;font-weight:700;">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveEstrutura()">Salvar Estrutura</button>
+                <small style="color:#ff9800;display:block;margin-top:10px;">⚠️ Alterar a estrutura irá reiniciar o sorteio atual.</small>
+            </div>
+        </section>
+
+        <!-- Seção Equipes -->
+        <section class="admin-section" id="section-equipes">
+            <h2>👥 Gerenciar Equipes</h2>
+            <div class="admin-card">
+                <h3>Adicionar Equipe</h3>
+                <div class="form-row">
+                    <div class="form-group" style="flex:3;">
+                        <label>Nome da Equipe</label>
+                        <input type="text" id="newTeamName" placeholder="Digite o nome da equipe...">
+                    </div>
+                    <div class="form-group" style="flex:0;align-self:flex-end;">
+                        <button class="btn-admin" onclick="addTeam()">+ Adicionar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>Importar Equipes</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Importar por Excel (.xlsx)</label>
+                        <input type="file" id="excelUpload" accept=".xlsx,.xls">
+                    </div>
+                    <div class="form-group">
+                        <label>Importar por CSV</label>
+                        <input type="file" id="csvUpload" accept=".csv">
+                    </div>
+                </div>
+                <small style="color:#888;">Formatos aceitos: primeira coluna com os nomes das equipes.</small>
+            </div>
+            <div class="admin-card">
+                <h3>Equipes Cadastradas (<span id="teamCount">16</span>)</h3>
+                <textarea id="teamsTextarea" style="width:100%;min-height:200px;background:#1a1a1a;border:1px solid #333;color:#ddd;padding:15px;border-radius:8px;font-family:'Rajdhani',sans-serif;resize:vertical;" placeholder="Uma equipe por linha..."></textarea>
+                <div style="margin-top:10px;display:flex;gap:10px;">
+                    <button class="btn-admin" onclick="saveTeamsList()">💾 Salvar Lista</button>
+                    <button class="btn-admin secondary" onclick="loadDefaultTeams()">🔄 Carregar Padrão</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção Sorteio -->
+        <section class="admin-section" id="section-sorteio">
+            <h2>🎰 Configurações do Sorteio</h2>
+            <div class="admin-card">
+                <h3>Parâmetros da Roleta</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Velocidade da Roleta (1-10)</label>
+                        <input type="range" id="velocidadeRoleta" min="1" max="10" value="7" style="width:100%;">
+                        <span style="color:#C8A46B;text-align:center;" id="velocidadeValor">7</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Tempo de Giro (segundos)</label>
+                        <input type="number" id="tempoGiro" value="4" min="1" max="10" step="0.5">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Som do Sorteio</label>
+                        <select id="somSorteio">
+                            <option value="tick">Tick de Cassino</option>
+                            <option value="beep">Beep Eletrônico</option>
+                            <option value="none">Sem Som</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Volume do Som (0-100)</label>
+                        <input type="range" id="volumeSom" min="0" max="100" value="50" style="width:100%;">
+                        <span style="color:#C8A46B;text-align:center;" id="volumeValor">50</span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Efeito Visual do Vencedor</label>
+                        <select id="efeitoVencedor">
+                            <option value="sparkle">Brilho Dourado</option>
+                            <option value="pulse">Pulso Vermelho</option>
+                            <option value="confetti">Confete</option>
+                            <option value="spotlight">Holofote</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Número de Voltas da Roleta</label>
+                        <input type="number" id="numVoltas" value="4" min="1" max="10">
+                    </div>
+                </div>
+                <button class="btn-admin" onclick="saveSorteioConfig()">Salvar Configurações</button>
+            </div>
+        </section>
+
+        <!-- Seção Histórico -->
+        <section class="admin-section" id="section-historico">
+            <h2>📋 Histórico de Sorteios</h2>
+            <div class="admin-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <h3 style="margin:0;">Registros</h3>
+                    <div>
+                        <button class="btn-admin secondary" onclick="clearHistory()">🗑️ Limpar Histórico</button>
+                        <button class="btn-admin gold" onclick="exportHistoryCSV()">📥 Exportar CSV</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;margin-top:15px;">
+                    <table class="history-table" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Equipe</th>
+                                <th>Grupo</th>
+                                <th>Posição</th>
+                                <th>Data/Hora</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr><td colspan="5" style="text-align:center;color:#666;">Nenhum sorteio realizado ainda.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>Exportar Grupos</h3>
+                <div class="form-row">
+                    <button class="btn-admin" onclick="exportGroupsPNG()">🖼️ Exportar como PNG</button>
+                    <button class="btn-admin gold" onclick="exportGroupsPDF()">📄 Exportar como PDF</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script>
+        // Admin Panel Logic
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAllConfigs();
+            updateTotalParticipants();
+            document.getElementById('numGrupos').addEventListener('input', updateTotalParticipants);
+            document.getElementById('equipesPorGrupo').addEventListener('input', updateTotalParticipants);
+            document.getElementById('velocidadeRoleta').addEventListener('input', function() {
+                document.getElementById('velocidadeValor').textContent = this.value;
+            });
+            document.getElementById('volumeSom').addEventListener('input', function() {
+                document.getElementById('volumeValor').textContent = this.value;
+            });
+            // File listeners
+            document.getElementById('excelUpload').addEventListener('change', handleExcelUpload);
+            document.getElementById('csvUpload').addEventListener('change', handleCsvUpload);
+            document.getElementById('logoUpload').addEventListener('change', handleLogoPreview);
+        });
+
+        function switchSection(sectionName) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.admin-nav li a').forEach(a => a.classList.remove('active'));
+            const section = document.getElementById('section-' + sectionName);
+            if (section) section.classList.add('active');
+            const navLink = document.querySelector(`[data-section="${sectionName}"]`);
+            if (navLink) navLink.classList.add('active');
+            if (sectionName === 'historico') loadHistoryTable();
+            if (sectionName === 'equipes') loadTeamsTextarea();
+        }
+
+        function updateTotalParticipants() {
+            const ng = parseInt(document.getElementById('numGrupos').value) || 4;
+            const epg = parseInt(document.getElementById('equipesPorGrupo').value) || 4;
+            document.getElementById('totalParticipantes').value = ng * epg;
+        }
+
+        function loadAllConfigs() {
+            const cfg = getConfig();
+            document.getElementById('numGrupos').value = cfg.numGrupos || 4;
+            document.getElementById('equipesPorGrupo').value = cfg.equipesPorGrupo || 4;
+            document.getElementById('totalParticipantes').value = (cfg.numGrupos || 4) * (cfg.equipesPorGrupo || 4);
+            document.getElementById('fontTitles').value = cfg.fontTitles || "'Oswald', sans-serif";
+            document.getElementById('fontContent').value = cfg.fontContent || "'Rajdhani', sans-serif";
+            document.getElementById('fontSizeTitles').value = cfg.fontSizeTitles || 1.8;
+            document.getElementById('fontSizeContent').value = cfg.fontSizeContent || 1;
+            document.getElementById('corPrincipal').value = cfg.corPrincipal || '#D90429';
+            document.getElementById('corSecundaria').value = cfg.corSecundaria || '#6E0017';
+            document.getElementById('corFundo').value = cfg.corFundo || '#0B0B0B';
+            document.getElementById('corGrupos').value = cfg.corGrupos || '#C8A46B';
+            document.getElementById('corBotoes').value = cfg.corBotoes || '#D90429';
+            document.getElementById('corRoleta').value = cfg.corRoleta || '#D90429';
+            document.getElementById('corTextos').value = cfg.corTextos || '#FFFFFF';
+            document.getElementById('corOuro').value = cfg.corOuro || '#C8A46B';
+            document.getElementById('velocidadeRoleta').value = cfg.velocidadeRoleta || 7;
+            document.getElementById('velocidadeValor').textContent = cfg.velocidadeRoleta || 7;
+            document.getElementById('tempoGiro').value = cfg.tempoGiro || 4;
+            document.getElementById('somSorteio').value = cfg.somSorteio || 'tick';
+            document.getElementById('volumeSom').value = cfg.volumeSom || 50;
+            document.getElementById('volumeValor').textContent = cfg.volumeSom || 50;
+            document.getElementById('efeitoVencedor').value = cfg.efeitoVencedor || 'sparkle';
+            document.getElementById('numVoltas').value = cfg.numVoltas || 4;
+            document.getElementById('teamsTextarea').value = (cfg.equipes || getDefaultTeams()).join('\n');
+            document.getElementById('teamCount').textContent = (cfg.equipes || getDefaultTeams()).length;
+            if (cfg.bgVideoUrl) document.getElementById('bgVideoUrl').value = cfg.bgVideoUrl;
+            updateTotalParticipants();
+        }
+
+        function getDefaultTeams() {
+            return [
+                'FURIA Esports', 'MIBR', 'LOUD', 'paiN Gaming',
+                'RED Canids', 'Fluxo', 'INTZ', 'Vivo Keyd',
+                'Los Grandes', 'ODDIK', 'Liberty', 'Corinthians',
+                'Santos Esports', 'Black Dragons', 'Flamengo Esports', 'w7m'
+            ];
+        }
+
+        function saveLogo() {
+            const file = document.getElementById('logoUpload').files[0];
+            if (!file) { showAdminToast('Selecione uma imagem de logo.', 'warning'); return; }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const cfg = getConfig();
+                cfg.logoDataUrl = e.target.result;
+                saveConfig(cfg);
+                showAdminToast('Logo salva com sucesso! ✅', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleLogoPreview() {
+            const file = document.getElementById('logoUpload').files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('logoPreview');
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveBackground() {
+            const cfg = getConfig();
+            const bgImageFile = document.getElementById('bgImageUpload').files[0];
+            const bgVideoFile = document.getElementById('bgVideoUpload').files[0];
+            const bgVideoUrl = document.getElementById('bgVideoUrl').value.trim();
+            if (bgVideoUrl) cfg.bgVideoUrl = bgVideoUrl;
+            if (bgImageFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) { cfg.bgImageDataUrl = e.target.result;
+                    saveConfig(cfg);
+                    showAdminToast('Fundo atualizado! ✅', 'success'); };
+                reader.readAsDataURL(bgImageFile);
+                return;
+            }
+            if (bgVideoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) { cfg.bgVideoDataUrl = e.target.result;
+                    saveConfig(cfg);
+                    showAdminToast('Vídeo de fundo salvo! ✅', 'success'); };
+                reader.readAsDataURL(bgVideoFile);
+                return;
+            }
+            saveConfig(cfg);
+            showAdminToast('URL do vídeo salva! ✅', 'success');
+        }
+
+        function clearBackground() {
+            const cfg = getConfig();
+            delete cfg.bgImageDataUrl;
+            delete cfg.bgVideoDataUrl;
+            delete cfg.bgVideoUrl;
+            saveConfig(cfg);
+            document.getElementById('bgVideoUrl').value = '';
+            document.getElementById('bgImageUpload').value = '';
+            document.getElementById('bgVideoUpload').value = '';
+            showAdminToast('Fundo restaurado ao padrão.', 'info');
+        }
+
+        function saveFonts() {
+            const cfg = getConfig();
+            cfg.fontTitles = document

@@ -1,0 +1,85 @@
+// js/config.js
+/**
+ * Gerenciamento de Configurações
+ * Salva e carrega do localStorage
+ */
+const CONFIG_KEY = 'isb_sorteio_config';
+const DEFAULT_CONFIG = {
+    numGrupos: 4,
+    equipesPorGrupo: 4,
+    equipes: [
+        'FURIA Esports', 'MIBR', 'LOUD', 'paiN Gaming',
+        'RED Canids', 'Fluxo', 'INTZ', 'Vivo Keyd',
+        'Los Grandes', 'ODDIK', 'Liberty', 'Corinthians',
+        'Santos Esports', 'Black Dragons', 'Flamengo Esports', 'w7m'
+    ],
+    poolRestante: [],
+    grupos: {},
+    historico: [],
+    sorteioIndex: 0,
+    // Visual
+    logoDataUrl: '',
+    bgImageDataUrl: '',
+    bgVideoDataUrl: '',
+    bgVideoUrl: '',
+    fontTitles: "'Oswald', sans-serif",
+    fontContent: "'Rajdhani', sans-serif",
+    fontSizeTitles: 1.8,
+    fontSizeContent: 1,
+    // Cores
+    corPrincipal: '#D90429',
+    corSecundaria: '#6E0017',
+    corFundo: '#0B0B0B',
+    corGrupos: '#C8A46B',
+    corBotoes: '#D90429',
+    corRoleta: '#D90429',
+    corTextos: '#FFFFFF',
+    corOuro: '#C8A46B',
+    // Sorteio
+    velocidadeRoleta: 7,
+    tempoGiro: 4,
+    somSorteio: 'tick',
+    volumeSom: 50,
+    efeitoVencedor: 'sparkle',
+    numVoltas: 4,
+    somAtivo: true,
+};
+
+function getConfig() {
+    try {
+        const saved = localStorage.getItem(CONFIG_KEY);
+        if (saved) {
+            const cfg = JSON.parse(saved);
+            const merged = { ...DEFAULT_CONFIG, ...cfg };
+            return merged;
+        }
+    } catch (e) {
+        console.warn('Erro ao carregar config, usando padrão.', e);
+    }
+    const cfg = { ...DEFAULT_CONFIG };
+    cfg.poolRestante = [...cfg.equipes];
+    return cfg;
+}
+
+function saveConfig(cfg) {
+    try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    } catch (e) {
+        console.warn('Erro ao salvar config.', e);
+    }
+}
+
+function resetConfig() {
+    localStorage.removeItem(CONFIG_KEY);
+    return getConfig();
+}
+
+function initPoolIfNeeded(cfg) {
+    if (!cfg.poolRestante || cfg.poolRestante.length === 0) {
+        cfg.poolRestante = [...(cfg.equipes || DEFAULT_CONFIG.equipes)];
+        cfg.grupos = {};
+        cfg.historico = [];
+        cfg.sorteioIndex = 0;
+    }
+    return cfg;
+}

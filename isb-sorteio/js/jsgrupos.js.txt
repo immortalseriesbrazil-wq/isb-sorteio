@@ -1,0 +1,136 @@
+// js/grupos.js
+/**
+ * Gerenciamento dos Grupos
+ * Distribuição automática das equipes sorteadas
+ */
+class GerenciadorGrupos {
+    constructor(config) {
+        this.config = config;
+        this.grupos = config.grupos || {};
+        this.sorteioIndex = config.sorteioIndex || 0;
+        this.poolRestante = config.poolRestante || [...(config.equipes || [])];
+        this.historico = config.historico || [];
+        this.numGrupos = config.numGrupos || 4;
+        this.equipesPorGrupo = config.equipesPorGrupo || 4;
+        this.totalEquipes = this.numGrupos * this.equipesPorGrupo;
+        this._inicializarGrupos();
+    }
+
+    _inicializarGrupos() {
+        const nomesGrupos = this._getNomesGrupos();
+        for (const nome of nomesGrupos) {
+            if (!this.grupos[nome]) {
+                this.grupos[nome] = [];
+            }
+        }
+    }
+
+    _getNomesGrupos() {
+        const nomes = [];
+        for (let i = 0; i < this.numGrupos; i++) {
+            nomes.push(String.fromCharCode(65 + i));
+        }
+        return nomes;
+    }
+
+    getProximoGrupo() {
+        const nomesGrupos = this._getNomesGrupos();
+        const idx = this.sorteioIndex % this.numGrupos;
+        return nomesGrupos[idx];
+    }
+
+    adicionarEquipe(equipe) {
+        const grupoNome = this.getProximoGrupo();
+        if (!this.grupos[grupoNome]) this.grupos[grupoNome] = [];
+        if (this.grupos[grupoNome].length >= this.equipesPorGrupo) {
+            console.warn(`Grupo ${grupoNome} já está cheio!`);
+            return null;
+        }
+        const posicao = this.grupos[grupoNome].length + 1;
+        this.grupos[grupoNome].push(equipe);
+        this.sorteioIndex++;
+
+        const agora = new Date();
+        const dataStr = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
+        this.historico.push({
+            equipe: equipe,
+            grupo: grupoNome,
+            posicao: posicao,
+            data: dataStr,
+        });
+
+        const idxPool = this.poolRestante.indexOf(equipe);
+        if (idxPool >= 0) this.poolRestante.splice(idxPool, 1);
+
+        this._salvarEstado();
+        return { grupo: grupoNome, posicao };
+    }
+
+    desfazerUltimo() {
+        if (this.historico.length === 0) return null;
+        const ultimo = this.historico.pop();
+        this.sorteioIndex--;
+
+        const grupo = this.grupos[ultimo.grupo];
+        if (grupo && grupo.length > 0) {
+            const idx = grupo.lastIndexOf(ultimo.equipe);
+            if (idx >= 0) grupo.splice(idx, 1);
+        }
+
+        this.poolRestante.push(ultimo.equipe);
+
+        this._salvarEstado();
+        return ultimo;
+    }
+
+    reiniciar() {
+        this.grupos = {};
+        this.sorteioIndex = 0;
+        this.poolRestante = [...(this.config.equipes || [])];
+        this.historico = [];
+        this._inicializarGrupos();
+        this._salvarEstado();
+    }
+
+    isCompleto() {
+        const nomesGrupos = this._getNomesGrupos();
+        for (const nome of nomesGrupos) {
+            if (!this.grupos[nome] || this.grupos[nome].length < this.equipesPorGrupo) {
+                return false;
+            }
+        }
+        return this.sorteioIndex >= this.totalEquipes;
+    }
+
+    getGruposCompletos() {
+        const nomesGrupos = this._getNomesGrupos();
+        return nomesGrupos.filter(n => this.grupos[n] && this.grupos[n].length >= this.equipesPorGrupo);
+    }
+
+    atualizarEstrutura(numGrupos, equipesPorGrupo) {
+        this.numGrupos = numGrupos;
+        this.equipesPorGrupo = equipesPorGrupo;
+        this.totalEquipes = numGrupos * equipesPorGrupo;
+        this.reiniciar();
+    }
+
+    _salvarEstado() {
+        this.config.grupos = this.grupos;
+        this.config.sorteioIndex = this.sorteioIndex;
+        this.config.poolRestante = this.poolRestante;
+        this.config.historico = this.historico;
+        this.config.numGrupos = this.numGrupos;
+        this.config.equipesPorGrupo = this.equipesPorGrupo;
+        saveConfig(this.config);
+    }
+
+    getEstado() {
+        return {
+            grupos: this.grupos,
+            sorteioIndex: this.sorteioIndex,
+            poolRestante: this.poolRestante,
+            historico: this.historico,
+            isCompleto: this.isCompleto(),
+        };
+    }
+}

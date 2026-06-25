@@ -1,0 +1,423 @@
+// js/app.js
+/**
+ * Aplicação Principal
+ * Integra Roleta, Grupos e Interface
+ */
+(function() {
+    'use strict';
+
+    // Carregar configuração
+    let config = getConfig();
+    config = initPoolIfNeeded(config);
+    saveConfig(config);
+
+    // Inicializar gerenciador de grupos
+    const gerenciador = new GerenciadorGrupos(config);
+
+    // Inicializar roleta
+    const roleta = new Roleta('rouletteCanvas', config);
+    roleta.setEquipes(gerenciador.poolRestante);
+    roleta.onTick(() => playTickSound());
+    roleta.onComplete((equipe, index) => handleSorteioComplete(equipe));
+
+    // Elementos DOM
+    const btnSpin = document.getElementById('btnSpin');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnReset = document.getElementById('btnReset');
+    const btnExportPNG = document.getElementById('btnExportPNG');
+    const btnExportPDF = document.getElementById('btnExportPDF');
+    const remainingCount = document.getElementById('remainingCount');
+    const soundToggle = document.getElementById('soundToggle');
+    const winnerModal = document.getElementById('winnerModal');
+    const winnerTeamName = document.getElementById('winnerTeamName');
+    const winnerGroupAssign = document.getElementById('winnerGroupAssign');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+    const toast = document.getElementById('toast');
+    const groupsGrid = document.getElementById('groupsGrid');
+    const headerLogo = document.getElementById('headerLogo');
+    const logoFallback = document.getElementById('logoFallback');
+    const bgVideo = document.getElementById('bgVideo');
+    const bgImage = document.getElementById('bgImage');
+
+    // Estado
+    let sorteioCompleto = false;
+    let audioContext = null;
+
+    // Aplicar configurações visuais
+    aplicarConfigVisual();
+
+    // Atualizar interface
+    atualizarInterface();
+    atualizarDisplayGrupos();
+    atualizarBotoes();
+
+    // ==================== EVENT LISTENERS ====================
+
+    btnSpin.addEventListener('click', () => {
+        if (roleta.girando || sorteioCompleto) return;
+        if (gerenciador.poolRestante.length === 0) {
+            showToast('Todas as equipes já foram sorteadas!', 'warning');
+            return;
+        }
+        btnSpin.disabled = true;
+        roleta.setEquipes(gerenciador.poolRestante);
+        roleta.girar(true);
+    });
+
+    btnUndo.addEventListener('click', () => {
+        if (roleta.girando) return;
+        const desfeito = gerenciador.desfazerUltimo();
+        if (desfeito) {
+            roleta.setEquipes(gerenciador.poolRestante);
+            roleta.limparDestaque();
+            sorteioCompleto = false;
+            atualizarInterface();
+            atualizarDisplayGrupos();
+            atualizarBotoes();
+            showToast(`Desfeito: "${desfeito.equipe}" voltou ao sorteio.`, 'info');
+            config = getConfig();
+        }
+    });
+
+    btnReset.addEventListener('click', () => {
+        if (roleta.girando) {
+            roleta.parar();
+        }
+        if (confirm('Tem certeza que deseja reiniciar todo o sorteio? Esta ação não pode ser desfeita.')) {
+            gerenciador.reiniciar();
+            roleta.setEquipes(gerenciador.poolRestante);
+            roleta.limparDestaque();
+            sorteioCompleto = false;
+            config = getConfig();
+            atualizarInterface();
+            atualizarDisplayGrupos();
+            atualizarBotoes();
+            showToast('Sorteio reiniciado! 🔄', 'info');
+        }
+    });
+
+    btnExportPNG.addEventListener('click', exportarPNG);
+    btnExportPDF.addEventListener('click', exportarPDF);
+
+    soundToggle.addEventListener('click', () => {
+        config.somAtivo = !config.somAtivo;
+        if (config.somAtivo) {
+            soundToggle.classList.remove('muted');
+        } else {
+            soundToggle.classList.add('muted');
+        }
+        saveConfig(config);
+    });
+
+    modalCloseBtn.addEventListener('click', () => {
+        winnerModal.classList.remove('active');
+        roleta.limparDestaque();
+        atualizarInterface();
+        atualizarDisplayGrupos();
+        atualizarBotoes();
+    });
+
+    winnerModal.addEventListener('click', (e) => {
+        if (e.target === winnerModal) {
+            winnerModal.classList.remove('active');
+            roleta.limparDestaque();
+            atualizarInterface();
+            atualizarDisplayGrupos();
+            atualizarBotoes();
+        }
+    });
+
+    // ==================== FUNÇÕES ====================
+
+    function handleSorteioComplete(equipe) {
+        const resultado = gerenciador.adicionarEquipe(equipe);
+        config = getConfig();
+
+        if (resultado) {
+            winnerTeamName.textContent = equipe;
+            winnerGroupAssign.textContent = `→ GRUPO ${resultado.grupo} | ${resultado.posicao}ª posição`;
+            winnerModal.classList.add('active');
+
+            highlightGroup(resultado.grupo);
+
+            playWinSound();
+
+            setTimeout(() => {
+                roleta.setEquipes(gerenciador.poolRestante);
+                atualizarInterface();
+                atualizarDisplayGrupos();
+                atualizarBotoes();
+            }, 100);
+        }
+
+        if (gerenciador.isCompleto()) {
+            sorteioCompleto = true;
+            setTimeout(() => {
+                showToast('🏆 SORTEIO ENCERRADO! Todos os grupos foram preenchidos! 🏆', 'success');
+            }, 1500);
+        }
+
+        btnSpin.disabled = false;
+        atualizarBotoes();
+    }
+
+    function highlightGroup(grupoNome) {
+        const card = document.querySelector(`.group-card[data-group="${grupoNome}"]`);
+        if (card) {
+            card.classList.add('highlight');
+            setTimeout(() => card.classList.remove('highlight'), 2000);
+        }
+    }
+
+    function atualizarInterface() {
+        remainingCount.textContent = gerenciador.poolRestante.length;
+        if (sorteioCompleto) {
+            remainingCount.textContent = '0';
+        }
+    }
+
+    function atualizarDisplayGrupos() {
+        const grupos = gerenciador.grupos;
+        const nomesGrupos = [];
+        for (let i = 0; i < gerenciador.numGrupos; i++) {
+            nomesGrupos.push(String.fromCharCode(65 + i));
+        }
+
+        let cards = groupsGrid.querySelectorAll('.group-card');
+        if (cards.length !== nomesGrupos.length) {
+            rebuildGroupsGrid(nomesGrupos);
+            cards = groupsGrid.querySelectorAll('.group-card');
+        }
+
+        cards.forEach(card => {
+            const grupoNome = card.getAttribute('data-group');
+            const slots = card.querySelectorAll('.slot');
+            const equipes = grupos[grupoNome] || [];
+            const maxSlots = gerenciador.equipesPorGrupo;
+
+            if (slots.length !== maxSlots) {
+                const slotsContainer = card.querySelector('.group-slots');
+                slotsContainer.innerHTML = '';
+                for (let i = 0; i < maxSlots; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'slot empty';
+                    slot.setAttribute('data-slot', i);
+                    slotsContainer.appendChild(slot);
+                }
+            }
+
+            const updatedSlots = card.querySelectorAll('.slot');
+            updatedSlots.forEach((slot, i) => {
+                if (i < equipes.length) {
+                    slot.textContent = equipes[i];
+                    slot.classList.remove('empty');
+                    slot.classList.add('filled');
+                    if (i === equipes.length - 1 && equipes.length > 0 && card.classList.contains('highlight')) {
+                        slot.classList.add('winner-highlight');
+                        setTimeout(() => slot.classList.remove('winner-highlight'), 2500);
+                    }
+                } else {
+                    slot.textContent = i + 1;
+                    slot.classList.add('empty');
+                    slot.classList.remove('filled', 'winner-highlight');
+                }
+            });
+        });
+    }
+
+    function rebuildGroupsGrid(nomesGrupos) {
+        groupsGrid.innerHTML = '';
+        const gridCols = nomesGrupos.length <= 2 ? 1 : 2;
+        groupsGrid.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+        const totalRows = Math.ceil(nomesGrupos.length / gridCols);
+        groupsGrid.style.gridTemplateRows = `repeat(${totalRows}, 1fr)`;
+
+        nomesGrupos.forEach((nome, idx) => {
+            const card = document.createElement('div');
+            card.className = `group-card group-${nome.toLowerCase()}`;
+            card.setAttribute('data-group', nome);
+            card.innerHTML = `
+            <div class="group-header">
+              <span class="group-letter">${nome}</span>
+              <span class="group-label">GRUPO ${nome}</span>
+            </div>
+            <div class="group-slots">
+              ${Array.from({length: gerenciador.equipesPorGrupo}, (_, i) => 
+                `<div class="slot empty" data-slot="${i}">${i + 1}</div>`
+              ).join('')}
+            </div>
+          `;
+            groupsGrid.appendChild(card);
+        });
+    }
+
+    function atualizarBotoes() {
+        if (sorteioCompleto) {
+            btnSpin.disabled = true;
+            btnSpin.querySelector('.btn-spin-text').textContent = 'ENCERRADO';
+            btnSpin.querySelector('.btn-spin-sub').textContent = 'SORTEIO COMPLETO';
+        } else if (gerenciador.poolRestante.length === 0) {
+            btnSpin.disabled = true;
+            btnSpin.querySelector('.btn-spin-text').textContent = 'SEM EQUIPES';
+            btnSpin.querySelector('.btn-spin-sub').textContent = 'CADASTRE EQUIPES';
+        } else {
+            btnSpin.disabled = false;
+            btnSpin.querySelector('.btn-spin-text').textContent = 'GIRAR';
+            btnSpin.querySelector('.btn-spin-sub').textContent = 'SORTEAR';
+        }
+        btnUndo.disabled = gerenciador.historico.length === 0 || roleta.girando;
+    }
+
+    function aplicarConfigVisual() {
+        const root = document.documentElement;
+        root.style.setProperty('--cor-principal', config.corPrincipal);
+        root.style.setProperty('--cor-secundaria', config.corSecundaria);
+        root.style.setProperty('--cor-grupos', config.corGrupos);
+        root.style.setProperty('--cor-botoes', config.corBotoes);
+        root.style.setProperty('--cor-roleta', config.corRoleta);
+        root.style.setProperty('--cor-textos', config.corTextos);
+        root.style.setProperty('--cor-ouro', config.corOuro);
+        root.style.setProperty('--fundo', config.corFundo);
+        root.style.setProperty('--font-titles', config.fontTitles);
+        root.style.setProperty('--font-content', config.fontContent);
+        root.style.setProperty('--font-size-titles', config.fontSizeTitles + 'rem');
+        root.style.setProperty('--font-size-content', config.fontSizeContent + 'rem');
+
+        document.body.style.background = config.corFundo;
+
+        if (config.logoDataUrl) {
+            headerLogo.src = config.logoDataUrl;
+            headerLogo.style.display = 'block';
+            if (logoFallback) logoFallback.style.display = 'none';
+        }
+
+        if (config.bgImageDataUrl) {
+            bgImage.style.backgroundImage = `url(${config.bgImageDataUrl})`;
+            bgImage.style.display = 'block';
+            bgVideo.style.display = 'none';
+        } else if (config.bgVideoDataUrl) {
+            bgVideo.querySelector('source').src = config.bgVideoDataUrl;
+            bgVideo.load();
+            bgVideo.style.display = 'block';
+            bgImage.style.display = 'none';
+        } else if (config.bgVideoUrl) {
+            bgVideo.querySelector('source').src = config.bgVideoUrl;
+            bgVideo.load();
+            bgVideo.style.display = 'block';
+            bgImage.style.display = 'none';
+        } else {
+            bgVideo.style.display = 'none';
+            bgImage.style.display = 'none';
+        }
+
+        if (!config.somAtivo) {
+            soundToggle.classList.add('muted');
+        } else {
+            soundToggle.classList.remove('muted');
+        }
+
+        roleta.config = config;
+        roleta.setEquipes(gerenciador.poolRestante);
+    }
+
+    // ==================== SOM ====================
+
+    function getAudioContext() {
+        if (!audioContext) {
+            audioContext = new(window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioContext;
+    }
+
+    function playTickSound() {
+        if (!config.somAtivo || config.somSorteio === 'none') return;
+        try {
+            const ctx = getAudioContext();
+            const volume = (config.volumeSom || 50) / 100 * 0.3;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = config.somSorteio === 'beep' ? 'square' : 'sine';
+            osc.frequency.setValueAtTime(config.somSorteio === 'beep' ? 800 : 400, ctx.currentTime);
+            gain.gain.setValueAtTime(volume, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.08);
+        } catch (e) {}
+    }
+
+    function playWinSound() {
+        if (!config.somAtivo || config.somSorteio === 'none') return;
+        try {
+            const ctx = getAudioContext();
+            const volume = (config.volumeSom || 50) / 100 * 0.5;
+            const notas = [523, 659, 784, 1047];
+            notas.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.15);
+                gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.15);
+                gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + i * 0.15 + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.4);
+                osc.start(ctx.currentTime + i * 0.15);
+                osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+            });
+        } catch (e) {}
+    }
+
+    // ==================== EXPORTAÇÃO ====================
+
+    function exportarPNG() {
+        const groupsSection = document.querySelector('.groups-section');
+        if (!groupsSection) return;
+        html2canvas(groupsSection, {
+            backgroundColor: '#0B0B0B',
+            scale: 2,
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'grupos_isb.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Grupos exportados como PNG! 🖼️', 'success');
+        }).catch(() => {
+            showToast('Erro ao exportar PNG.', 'error');
+        });
+    }
+
+    function exportarPDF() {
+        const groupsSection = document.querySelector('.groups-section');
+        if (!groupsSection) return;
+        html2canvas(groupsSection, {
+            backgroundColor: '#0B0B0B',
+            scale: 2,
+        }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('landscape', 'mm', 'a4');
+            const imgWidth = 277;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 10, 15, imgWidth - 20, imgHeight - 30);
+            pdf.save('grupos_isb.pdf');
+            showToast('Grupos exportados como PDF! 📄', 'success');
+        }).catch(() => {
+            showToast('Erro ao exportar PDF.', 'error');
+        });
+    }
+
+    function showToast(msg, type) {
+        toast.textContent = msg;
+        toast.className = 'toast show';
+        if (type === 'success') toast.style.borderColor = '#4caf50';
+        else if (type === 'error') toast.style.borderColor = '#f44336';
+        else if (type === 'warning') toast.style.borderColor = '#ff9800';
+        else toast.style.borderColor = '#2196f3';
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+})();

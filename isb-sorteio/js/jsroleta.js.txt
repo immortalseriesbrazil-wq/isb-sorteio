@@ -1,0 +1,267 @@
+// js/roleta.js
+/**
+ * Roleta de Sorteio - Estilo Cassino
+ * Desenho em Canvas com animação de giro
+ */
+class Roleta {
+    constructor(canvasId, config) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.config = config;
+        this.equipes = [];
+        this.anguloAtual = 0;
+        this.anguloAlvo = 0;
+        this.girando = false;
+        this.animacaoId = null;
+        this.vencedorIndex = -1;
+        this.ultimoSegmentoPassado = -1;
+        this.tickCallback = null;
+        this.onCompleteCallback = null;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+
+    resize() {
+        const container = this.canvas.parentElement;
+        const size = Math.min(container.clientWidth, container.clientHeight || 500);
+        this.canvas.width = size;
+        this.canvas.height = size;
+        this.raio = size / 2 - 15;
+        this.cx = size / 2;
+        this.cy = size / 2;
+        if (!this.girando) this.desenhar();
+    }
+
+    setEquipes(equipes) {
+        this.equipes = [...equipes];
+        this.vencedorIndex = -1;
+        if (!this.girando) this.desenhar();
+    }
+
+    desenhar(destaqueIndex = -1) {
+        const ctx = this.ctx;
+        const cx = this.cx;
+        const cy = this.cy;
+        const raio = this.raio;
+        const n = this.equipes.length;
+
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        if (n === 0) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#666';
+            ctx.font = 'bold 16px Rajdhani, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('SEM EQUIPES', cx, cy);
+            return;
+        }
+
+        const anguloSegmento = (Math.PI * 2) / n;
+        const coresBase = [
+            this.config.corRoleta || '#D90429',
+            '#C8A46B',
+            (this.config.corSecundaria || '#6E0017'),
+            '#B8943D',
+            '#8B0012',
+            '#D4B87A',
+            '#4A0010',
+            '#E8CF95',
+        ];
+
+        for (let i = 0; i < n; i++) {
+            const inicio = this.anguloAtual + i * anguloSegmento;
+            const fim = inicio + anguloSegmento;
+            const cor = coresBase[i % coresBase.length];
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, raio, inicio, fim);
+            ctx.closePath();
+
+            if (destaqueIndex === i) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.shadowColor = 'rgba(255, 215, 0, 0.9)';
+                ctx.shadowBlur = 25;
+            } else {
+                ctx.fillStyle = cor;
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            const meioAngulo = inicio + anguloSegmento / 2;
+            const textoRaio = raio * 0.68;
+            const tx = cx + Math.cos(meioAngulo) * textoRaio;
+            const ty = cy + Math.sin(meioAngulo) * textoRaio;
+
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(meioAngulo + Math.PI / 2);
+            ctx.fillStyle = '#FFFFFF';
+            const fontSize = Math.max(10, Math.min(14, raio / (n * 1.8)));
+            ctx.font = `bold ${fontSize}px 'Rajdhani', 'Oswald', sans-serif`;
+            ctx.textAlign = 'center';
+            let nome = this.equipes[i] || '';
+            if (nome.length > 16) nome = nome.substring(0, 14) + '...';
+            ctx.fillText(nome, 0, 0);
+            ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, raio + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#C8A46B';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = 'rgba(200, 164, 107, 0.6)';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, raio - 2, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const grad = ctx.createRadialGradient(cx, cy, raio * 0.08, cx, cy, raio * 0.22);
+        grad.addColorStop(0, '#2a2a2a');
+        grad.addColorStop(1, '#0B0B0B');
+        ctx.beginPath();
+        ctx.arc(cx, cy, raio * 0.22, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#C8A46B';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const numPontos = 36;
+        for (let i = 0; i < numPontos; i++) {
+            const ang = (i / numPontos) * Math.PI * 2;
+            const px = cx + Math.cos(ang) * (raio + 8);
+            const py = cy + Math.sin(ang) * (raio + 8);
+            ctx.beginPath();
+            ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = i % 2 === 0 ? '#C8A46B' : '#FFFFFF';
+            ctx.fill();
+        }
+    }
+
+    girar(modoAleatorio = true, equipeForcada = null) {
+        if (this.girando || this.equipes.length === 0) return;
+        this.girando = true;
+
+        const n = this.equipes.length;
+        const anguloSegmento = (Math.PI * 2) / n;
+
+        if (modoAleatorio) {
+            this.vencedorIndex = Math.floor(Math.random() * n);
+        } else if (equipeForcada !== null && this.equipes.includes(equipeForcada)) {
+            this.vencedorIndex = this.equipes.indexOf(equipeForcada);
+        } else {
+            this.vencedorIndex = Math.floor(Math.random() * n);
+        }
+
+        const centroVencedor = this.vencedorIndex * anguloSegmento + anguloSegmento / 2;
+        let anguloBase = (-Math.PI / 2 - centroVencedor) % (Math.PI * 2);
+        if (anguloBase < 0) anguloBase += Math.PI * 2;
+
+        const numVoltas = this.config.numVoltas || 4;
+        const voltasExtras = numVoltas + Math.random() * 2;
+        this.anguloAlvo = this.anguloAtual + voltasExtras * Math.PI * 2 + anguloBase -
+            (this.anguloAtual % (Math.PI * 2));
+        while (this.anguloAlvo <= this.anguloAtual + Math.PI * 2) this.anguloAlvo += Math.PI * 2;
+
+        this.anguloInicial = this.anguloAtual;
+        this.tempoInicio = performance.now();
+        this.tempoGiro = (this.config.tempoGiro || 4) * 1000;
+        this.ultimoSegmentoPassado = -1;
+
+        this.canvas.parentElement.classList.add('spinning');
+
+        this._animar();
+    }
+
+    _animar() {
+        const agora = performance.now();
+        const decorrido = agora - this.tempoInicio;
+        const progresso = Math.min(decorrido / this.tempoGiro, 1);
+
+        const easing = 1 - Math.pow(1 - progresso, 3);
+        this.anguloAtual = this.anguloInicial + (this.anguloAlvo - this.anguloInicial) * easing;
+
+        if (this.config.somAtivo && this.config.somSorteio !== 'none' && this.equipes.length > 0) {
+            const anguloSegmento = (Math.PI * 2) / this.equipes.length;
+            const segmentoAtual = Math.floor(((this.anguloAtual % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) /
+                anguloSegmento) % this.equipes.length;
+            if (segmentoAtual !== this.ultimoSegmentoPassado && this.ultimoSegmentoPassado !== -1) {
+                if (this.tickCallback) this.tickCallback();
+            }
+            this.ultimoSegmentoPassado = segmentoAtual;
+        }
+
+        this.desenhar(progresso > 0.85 ? this.vencedorIndex : -1);
+
+        if (progresso < 1) {
+            this.animacaoId = requestAnimationFrame(() => this._animar());
+        } else {
+            this._finalizarGiro();
+        }
+    }
+
+    _finalizarGiro() {
+        this.girando = false;
+        this.anguloAtual = this.anguloAlvo;
+        this.desenhar(this.vencedorIndex);
+        this.canvas.parentElement.classList.remove('spinning');
+
+        if (this.onCompleteCallback && this.vencedorIndex >= 0) {
+            const equipeVencedora = this.equipes[this.vencedorIndex];
+            setTimeout(() => {
+                this.onCompleteCallback(equipeVencedora, this.vencedorIndex);
+            }, 300);
+        }
+    }
+
+    onTick(callback) {
+        this.tickCallback = callback;
+    }
+
+    onComplete(callback) {
+        this.onCompleteCallback = callback;
+    }
+
+    getVencedor() {
+        if (this.vencedorIndex >= 0 && this.vencedorIndex < this.equipes.length) {
+            return this.equipes[this.vencedorIndex];
+        }
+        return null;
+    }
+
+    destacarVencedor() {
+        this.desenhar(this.vencedorIndex);
+    }
+
+    limparDestaque() {
+        this.vencedorIndex = -1;
+        this.desenhar();
+    }
+
+    parar() {
+        if (this.animacaoId) {
+            cancelAnimationFrame(this.animacaoId);
+            this.animacaoId = null;
+        }
+        this.girando = false;
+        this.canvas.parentElement.classList.remove('spinning');
+    }
+}
